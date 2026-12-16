@@ -1,10 +1,10 @@
 # Arcus Studio
 
-Plataforma de conteúdo do marketing da Arcus Embalagens: calendário editorial, produção e aprovação de posts, pendências, newsletter "Por Dentro da Embalagem", acervo de imagens e o Picasso (criação de artes com referências, faca, fechamento de arquivo, skill e comando).
+Plataforma de conteúdo do marketing da Arcus Embalagens: calendário editorial, produção e aprovação de posts, pendências, newsletter "Por Dentro da Embalagem", acervo de imagens e o Studio (criação de artes conversando com o Claude: referências, faca, fechamento de arquivo e skill).
 
 - Front-end: Vite + JavaScript (sem framework), em `index.html` e `src/main.js`
 - Banco, login e arquivos: Supabase (projeto `arcus-studio`)
-- Funções de servidor (Vercel): `api/picasso.js` e `api/melhorar.js`, que chamam a API do Claude
+- Funções de servidor (Vercel): `api/studio.js` e `api/melhorar.js`, que chamam a API do Claude
 - Hospedagem: Vercel
 
 ## Papéis
@@ -27,9 +27,9 @@ A regra de aprovação também é garantida no banco (só o coordenador consegue
 ```
 cp .env.example .env   # preencha as chaves
 npm install
-npm run dev            # o Picasso precisa de `vercel dev` para as funções em /api
+npm run dev            # o Studio precisa de `vercel dev` para as funções em /api
 ```
 
 ## Limites conhecidos
-- O arquivo fechado do Picasso é ponto de partida para a pré-impressão: RGB, textos não convertidos em curvas, PDF com a arte em 300 dpi.
+- O arquivo fechado do Studio é ponto de partida para a pré-impressão: RGB, textos não convertidos em curvas, PDF com a arte em 300 dpi.
 - Os e-mails de login usam o envio padrão do Supabase, com limite de poucos e-mails por hora. Para a equipe maior, configure um SMTP próprio em Authentication > SMTP.

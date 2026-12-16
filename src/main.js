@@ -210,7 +210,7 @@ async function drawer() {
   const p = cur; if (!p) return;
   const vs = versoes.get(p.n) || [], v = vs.at(-1), coms = detalhe.coms;
   const acts = [];
-  if (canWrite && ['A produzir', 'Em produção', 'Ajuste pedido'].includes(p.st)) acts.push(`<button class="btn pri" id="gen">Gerar arte</button><button class="btn" id="upArt">Subir arte pronta</button>`);
+  if (canWrite && ['A produzir', 'Em produção', 'Ajuste pedido'].includes(p.st)) acts.push(`<button class="btn pri" id="toStudio">Criar no Studio</button><button class="btn" id="gen">Usar modelo da série</button><button class="btn" id="upArt">Subir arte pronta</button>`);
   if (canWrite && ['Em produção', 'Ajuste pedido'].includes(p.st)) acts.push(`<button class="btn dk" id="send" ${vs.length ? '' : 'disabled title="Gere ou suba a arte primeiro"'}>Enviar para aprovação</button>`);
   if (owner && p.st === 'Em aprovação') acts.push(`<button class="btn pri" id="ok">Aprovar</button><button class="btn" id="adj">Pedir ajuste</button>`);
   if (canWrite && p.st === 'Aprovado') acts.push(`<button class="btn dk" id="sch">Marcar como agendado</button>`);
@@ -274,17 +274,17 @@ async function newPost(d, base) {
 }
 
 /* ---------- render e rotas ---------- */
-const VIEWS = ['calendario', 'producao', 'aprovacao', 'pendencias', 'newsletter', 'acervo', 'picasso', 'equipe'];
+const VIEWS = ['calendario', 'producao', 'aprovacao', 'pendencias', 'newsletter', 'acervo', 'studio', 'equipe'];
 function render() {
   document.querySelectorAll('.view').forEach(v => v.hidden = true);
   const el = $('#v-' + view); el.hidden = false;
-  const T = { calendario: '<b>Calendário</b> editorial', producao: '<b>Produção</b> do mês', aprovacao: '<b>Aprovação</b>', pendencias: '<b>Pendências</b>', newsletter: '<b>Newsletter</b> semanal', acervo: '<b>Acervo</b> de imagens', picasso: '<b>Picasso</b> · criação de artes', equipe: '<b>Equipe</b>' };
+  const T = { calendario: '<b>Calendário</b> editorial', producao: '<b>Produção</b> do mês', aprovacao: '<b>Aprovação</b>', pendencias: '<b>Pendências</b>', newsletter: '<b>Newsletter</b> semanal', acervo: '<b>Acervo</b> de imagens', studio: '<b>Studio</b> · criação de artes', equipe: '<b>Equipe</b>' };
   $('#ttl').innerHTML = T[view];
-  if (!posts.size && !['picasso', 'equipe'].includes(view)) {
+  if (!posts.size && !['studio', 'equipe'].includes(view)) {
     el.innerHTML = `<div class="empty">${perfil ? (owner ? 'O calendário ainda está vazio.<br><br><button class="btn pri" id="importar">Importar calendário 2027 (290 posts)</button>' : 'O calendário ainda está vazio. Peça ao coordenador para importar.') : 'Carregando…'}</div>`; return;
   }
-  el.innerHTML = { calendario: vCal, producao: vProd, aprovacao: vApr, pendencias: vPen, newsletter: vNl, acervo: vAce, picasso: vPic, equipe: vEquipe }[view]();
-  if (view === 'picasso') picShow();
+  el.innerHTML = { calendario: vCal, producao: vProd, aprovacao: vApr, pendencias: vPen, newsletter: vNl, acervo: vAce, studio: vPic, equipe: vEquipe }[view]();
+  if (view === 'studio') picShow();
   document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.v === view));
 }
 function route() { const h = location.hash.slice(1); view = VIEWS.includes(h) ? h : 'calendario'; render(); }
@@ -309,6 +309,7 @@ document.addEventListener('click', async e => {
   if (b.id === 'cancel') { edit = false; drawer(); return; }
   if (b.id === 'dup') { newPost(p.d, p); return; }
   if (b.id === 'del') { if (await confirmDlg(`Excluir "${p.t}"? Isso não pode ser desfeito.`)) { const { error } = await sb.from('posts').delete().eq('n', p.n); if (error) toast('Não foi possível excluir.'); else { posts.delete(p.n); closeD(); counts(); render(); toast('Post excluído'); } } return; }
+  if (b.id === 'toStudio') { studioDoPost(p.n); return; }
   if (b.id === 'gen') { b.disabled = true; const cvs = rendered.length ? rendered : await renderArt(p); await saveVersion(await Promise.all(cvs.map(blobOf)), 'gerada'); return; }
   if (b.id === 'upArt') { $('#fileArt').click(); return; }
   if (b.id === 'send') { save(p.n, { st: 'Em aprovação' }, 'Enviado para aprovação', 'Enviado para aprovação'); return; }
@@ -364,7 +365,7 @@ $('#scrim').addEventListener('click', closeD);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('#modal').classList.contains('on')) $('#mno').click(); else closeD(); } });
 window.addEventListener('hashchange', route);
 
-/* ---------- Picasso ---------- */
+/* ---------- Studio (criação de artes por conversa) ---------- */
 const FORMATOS = [
   { id: 'f-feed', nome: 'Feed 4:5 · 1080×1350 px', w: 1080, h: 1350, u: 'px' },
   { id: 'f-quad', nome: 'Post quadrado · 1080×1080 px', w: 1080, h: 1080, u: 'px' },
@@ -381,7 +382,7 @@ const SKILL_PADRAO = [
   { id: 's-arcus', nome: 'Manual de marca Arcus', txt: `Marca Arcus Embalagens. Cor principal laranja #F47418 com neutros: preto #040606, grafite #1B1C1C, branco e papel #F2F2F0. Amarelo #FBC717 e vermelho #EC1A2A só em detalhes, nunca em fundo ou título. Tipografia Outfit: títulos em dois pesos na mesma frase (parte fina 200 e parte Black 900), corpo em Light. Fundo papel ou branco; degradê laranja só em capa ou encerramento, nunca sobre foto. Foto sempre como fundo da peça, sem moldura, sem escurecer; texto branco por cima na área limpa. Logo sem os arcos, no canto superior esquerdo (em 1080 px: 230 px de largura, margem 96 px). Elementos de apoio (um por peça): 'A' gigante cortado na borda e sem texto por cima, numeração editorial laranja com fio fino, marca-texto (bloco laranja atrás de uma palavra-chave). Nunca canto arredondado, '38' em contorno, emblema de quatro 'A', @ ou legenda no rodapé. Slogan: "Envolvendo marcas, criando valor". Tom: próximo e profissional, trata por "você", sem exagero.` },
   { id: 's-cliente', nome: 'Embalagem da marca do cliente', txt: `A arte é da marca do CLIENTE, não da Arcus: siga as referências enviadas (logo, cores, tipografia, estilo). Não use elementos da marca Arcus. Respeite a faca: textos e logos importantes longe das dobras e a pelo menos 3 mm das linhas de corte; fundo estendido até a sangria; a face frontal recebe a informação principal. Não invente informações legais, nutricionais, códigos de barras ou certificações: deixe espaços marcados como [texto legal], [código de barras].` }];
 let pic = null, picList = [], facas = [], fechs = [], skills = [], picBusy = false, picTab = 'criar', fontB64 = null;
-const novoPic = () => ({ id: null, nome: '', refs: [], fundo: '', facaId: 'f-feed', fechId: 'x-png', skillId: 's-arcus', cmd: '', vers: [] });
+const novoPic = () => ({ id: null, nome: '', refs: [], fundo: '', facaId: 'f-feed', fechId: 'x-png', skillId: 's-arcus', cmd: '', vers: [], sel: null, postN: null, draft: '' });
 pic = novoPic();
 const facaRow = f => ({ id: 'k' + f.id, nome: f.nome, w: +f.largura, h: +f.altura, u: f.unidade, arquivo: f.arquivo });
 const allFacas = () => [...FORMATOS, ...facas];
@@ -392,35 +393,47 @@ const fechOf = id => allFech().find(f => f.id === id) || FECH_PADRAO[0];
 const skillOf = id => allSkills().find(s => s.id === id) || SKILL_PADRAO[0];
 const clean = svg => DOMPurify.sanitize(svg, { USE_PROFILES: { svg: true, svgFilters: true }, FORBID_TAGS: ['script', 'foreignObject', 'image', 'a'], FORBID_ATTR: ['href', 'xlink:href'] });
 
+const curI = () => pic.sel == null || pic.sel >= pic.vers.length ? pic.vers.length - 1 : pic.sel;
+const curV = () => pic.vers[curI()];
+const fala = s => esc(String(s || '').replace(/^(Comando|Ajuste): /, '')).replace(/\n/g, '<br>');
 function vPic() {
   if (picTab === 'bib') return picBib();
-  const f = facaOf(pic.facaId), x = fechOf(pic.fechId), sk = skillOf(pic.skillId), v = pic.vers.at(-1);
+  const f = facaOf(pic.facaId), x = fechOf(pic.fechId), sk = skillOf(pic.skillId), v = curV(), vi = curI();
   const opt = (arr, sel) => arr.map(a => `<option value="${esc(a.id)}" ${a.id === sel ? 'selected' : ''}>${esc(a.nome)}</option>`).join('');
-  return `<div class="bar"><button class="chip on">Criar</button><button class="chip" id="pBib">Bibliotecas: facas, fechamentos e skills</button>
-   <select id="pOpen" style="width:auto;margin-left:auto"><option value="">Criações salvas (${picList.length})</option>${picList.map(c => `<option value="${c.id}" ${c.id === pic.id ? 'selected' : ''}>${esc(c.nome || 'Sem nome')}</option>`).join('')}</select><button class="btn" id="pNew">Nova criação</button></div>
-  <div class="pic">
-   <div class="pform">
-    <label>Nome da criação<input id="pNome" value="${esc(pic.nome)}" placeholder="Ex.: Cartucho bombons Páscoa · cliente X"></label>
-    <div><b>1. Referências</b><p class="status">Imagens de inspiração, logo do cliente, fotos. ${pic.refs.length}/6</p>
-     <div class="refs">${pic.refs.map(r => `<span><img src="${esc(url(r))}" alt="Referência"><button data-rmref="${esc(r)}" aria-label="Remover">✕</button></span>`).join('')}
-     ${pic.refs.length < 6 && canWrite ? `<label class="addref">+<input type="file" id="pRef" accept="image/png,image/jpeg,image/webp" multiple hidden></label>` : ''}</div>
-     <label style="margin-top:8px">Foto de fundo (opcional, do acervo)<select id="pFundo"><option value="">Sem foto de fundo</option>${acervo.map(a => `<option value="${esc(a.arquivo)}" ${a.arquivo === pic.fundo ? 'selected' : ''}>${esc(a.nome)}</option>`).join('')}</select></label></div>
-    <label><b>2. Faca / formato</b><select id="pFaca"><optgroup label="Formatos de redes e impressos">${opt(FORMATOS, pic.facaId)}</optgroup><optgroup label="Facas da Arcus">${opt(facas, pic.facaId)}</optgroup></select><span class="status">${esc(f.w)}×${esc(f.h)} ${esc(f.u)}${f.arquivo ? ' · faca da biblioteca' : ''}</span></label>
-    <label><b>3. Fechamento de arquivo</b><select id="pFech">${opt(allFech(), pic.fechId)}</select><span class="status">${esc(x.saida.toUpperCase())}${x.sangria ? ` · sangria ${x.sangria} mm` : ''}${x.marcas ? ' · marcas de corte' : ''}${x.faca !== 'oculta' ? ' · faca ' + x.faca : ''}</span></label>
-    <label><b>4. Skill</b><select id="pSkill">${opt(allSkills(), pic.skillId)}</select><span class="status">${esc(sk.txt.slice(0, 120))}…</span></label>
-    <label><b>5. Comando</b><textarea id="pCmd" rows="6" placeholder="Ex.: Cartucho de bombons para a Páscoa, tom premium, logo do cliente na frente, ilustração de ovos de chocolate.">${esc(pic.cmd)}</textarea></label>
-    <div class="acts"><button class="btn" id="pImprove">Melhorar comando</button><button class="btn pri" id="pGo" ${picBusy ? 'disabled' : ''}>${pic.vers.length ? 'Criar nova proposta' : 'Criar arte'}</button></div>
-   </div>
+  const post = pic.postN ? posts.get(pic.postN) : null;
+  const msgs = pic.vers.map((vv, i) => `<div class="msg eu"><small>${esc(nm(vv.autor))}</small>${fala(vv.pedido)}</div>
+    <div class="msg cl"><small>Claude</small>${esc(vv.notas || 'Pronto.')}<button class="vlink ${i === vi ? 'on' : ''}" data-pv="${i}">${i === vi ? '● ' : ''}Versão ${i + 1}</button></div>`).join('');
+  return `<div class="bar"><button class="chip on">Criar</button><button class="chip" id="pBib">Bibliotecas</button>
+   <select id="pOpen" style="width:auto;margin-left:auto"><option value="">Conversas salvas (${picList.length})</option>${picList.map(c => `<option value="${c.id}" ${c.id === pic.id ? 'selected' : ''}>${esc(c.nome || 'Sem nome')}</option>`).join('')}</select><button class="btn" id="pNew">Nova conversa</button></div>
+  <details class="cfg" ${pic.vers.length ? '' : 'open'}><summary><b>${esc(f.nome)}</b> · ${esc(x.nome.split(' · ')[0])} ${esc(x.saida.toUpperCase())} · ${esc(sk.nome)}${pic.fundo ? ' · com foto de fundo' : ''} <span class="status">(alterar)</span></summary>
+   <div class="cfgg">
+    <label>Nome<input id="pNome" value="${esc(pic.nome)}" placeholder="Ex.: Post Dia das Mães · Instagram"></label>
+    <label>Faca / formato<select id="pFaca"><optgroup label="Redes e impressos">${opt(FORMATOS, pic.facaId)}</optgroup><optgroup label="Facas da Arcus">${opt(facas, pic.facaId)}</optgroup></select></label>
+    <label>Fechamento de arquivo<select id="pFech">${opt(allFech(), pic.fechId)}</select></label>
+    <label>Skill<select id="pSkill">${opt(allSkills(), pic.skillId)}</select></label>
+    <label>Foto de fundo (acervo)<select id="pFundo"><option value="">Sem foto de fundo</option>${acervo.map(a => `<option value="${esc(a.arquivo)}" ${a.arquivo === pic.fundo ? 'selected' : ''}>${esc(a.nome)}</option>`).join('')}</select></label>
+   </div></details>
+  <div class="stu">
    <div class="pout">
-    <div class="stage" id="stage" style="aspect-ratio:${f.w}/${f.h};width:min(100%,calc(70vh*${f.w}/${f.h}))">${picBusy ? `<div class="busy">Criando a arte com o Claude… isso pode levar até um minuto.</div>` : v ? '' : '<div class="busy" style="background:none">A arte aparece aqui.</div>'}</div>
-    ${v ? `<label class="check"><input type="checkbox" id="pShowFaca" ${f.arquivo ? 'checked' : 'disabled'}> Mostrar a faca por cima</label>
-    ${v.notas ? `<p class="status" style="margin:6px 0">${esc(v.notas)}</p>` : ''}
-    <div class="acts"><input id="pAdj" placeholder="Peça um ajuste: ex. título maior, trocar o fundo para branco" style="flex:1 1 260px"><button class="btn dk" id="pAdjGo" ${picBusy ? 'disabled' : ''}>Ajustar</button></div>
-    <div class="acts"><button class="btn pri" id="pExp">Fechar arquivo (${esc(x.saida.toUpperCase())})</button><button class="btn" id="pPrev">Baixar prévia PNG</button>
-     <select id="pPost" style="width:auto"><option value="">Enviar para um post…</option>${P().filter(p => p.d >= today()).slice(0, 60).map(p => `<option value="${p.n}">${fmt(p.d)} · ${esc(p.t.slice(0, 50))}</option>`).join('')}</select></div>
-    <div class="vstrip">${pic.vers.map((vv, i) => `<button data-pv="${i}" class="${i === pic.vers.length - 1 ? 'on' : ''}">v${i + 1}</button>`).join('')}</div>
-    <details style="margin-top:10px"><summary class="status">Histórico de comandos (${pic.vers.length})</summary>${pic.vers.map((vv, i) => `<div class="cmt"><small>v${i + 1} · ${esc(nm(vv.autor))}</small>${esc(vv.pedido || '')}</div>`).join('')}</details>` : ''}
-   </div></div>`;
+    <div class="stage" id="stage" style="aspect-ratio:${f.w}/${f.h};width:min(100%,calc(62vh*${f.w}/${f.h}))">${picBusy && !v ? `<div class="busy">Criando a arte… pode levar até um minuto.</div>` : v ? '' : '<div class="busy" style="background:none">A arte aparece aqui.</div>'}</div>
+    ${v ? `${f.arquivo ? `<label class="check"><input type="checkbox" id="pShowFaca" checked> Mostrar a faca por cima</label>` : ''}
+    <div class="acts">${post ? `<button class="btn pri" id="pToPost">Enviar para o post de ${esc(fmt(post.d))}</button>` : ''}<button class="btn ${post ? '' : 'pri'}" id="pExp">Fechar arquivo (${esc(x.saida.toUpperCase())})</button><button class="btn" id="pPrev">Baixar prévia</button>
+     ${post ? '' : `<select id="pPost" style="width:auto"><option value="">Enviar para um post…</option>${P().filter(p => p.d >= today()).slice(0, 60).map(p => `<option value="${p.n}">${fmt(p.d)} · ${esc(p.t.slice(0, 50))}</option>`).join('')}</select>`}</div>` : ''}
+   </div>
+   <div class="chat">
+    <div class="msgs" id="msgs">
+     <div class="msg cl"><small>Claude</small>${post ? `Vamos criar a arte do post <b>${esc(post.t)}</b> (${esc(fmt(post.d))}). Já tenho o briefing do calendário.` : 'Me conta o que você precisa: o que é a peça, o texto e o clima. Pode anexar fotos, logos e referências no clipe.'} Depois é só pedir as alterações aqui, do jeito que você falaria comigo.</div>
+     ${msgs}
+     ${picBusy ? `<div class="msg cl wait"><small>Claude</small>${pic.vers.length ? 'Ajustando a arte…' : 'Criando a arte…'}</div>` : ''}
+    </div>
+    ${pic.refs.length ? `<div class="refs">${pic.refs.map(r => `<span><img src="${esc(url(r))}" alt="Anexo"><button data-rmref="${esc(r)}" aria-label="Remover anexo">✕</button></span>`).join('')}</div>` : ''}
+    <div class="compose">
+     ${pic.refs.length < 6 ? `<label class="clip" title="Anexar imagens" aria-label="Anexar imagens">📎<input type="file" id="pRef" accept="image/png,image/jpeg,image/webp" multiple hidden></label>` : ''}
+     <textarea id="pMsg" rows="2" placeholder="${pic.vers.length ? 'Peça uma alteração: título maior, troca a foto, Packo acenando…' : 'Descreva a arte…'}" ${picBusy ? 'disabled' : ''}>${esc(pic.draft || '')}</textarea>
+     <button class="btn pri" id="pSend" ${picBusy ? 'disabled' : ''}>Enviar</button>
+    </div>
+   </div>
+  </div>`;
 }
 function picBib() {
   const row = (t, s, del) => `<div class="row"><span class="s">${s}</span><span class="t">${esc(t)}</span>${del ? `<button class="btn del" ${del}>Excluir</button>` : '<span class="tag">padrão</span>'}</div>`;
@@ -437,7 +450,8 @@ function picBib() {
   <div class="list">${SKILL_PADRAO.map(s => row(s.nome, 'skill')).join('')}${skills.map(s => row(s.nome, 'skill', `data-del="skills:${s.id.slice(1)}"`)).join('')}</div>`;
 }
 async function picShow() {
-  const st = $('#stage'); if (!st || picBusy) return; const v = pic.vers.at(-1); if (!v) return;
+  const m = $('#msgs'); if (m) m.scrollTop = m.scrollHeight;
+  const st = $('#stage'); if (!st) return; const v = curV(); if (!v) return;
   const f = facaOf(pic.facaId); await signAll([pic.fundo, f.arquivo, ...pic.refs]);
   st.innerHTML = (pic.fundo ? `<img class="lay" src="${esc(url(pic.fundo))}" alt="" style="object-fit:cover">` : '') + `<div class="lay art"></div>` + (f.arquivo ? `<img class="lay faca" src="${esc(url(f.arquivo))}" alt="Faca" ${$('#pShowFaca')?.checked ? '' : 'hidden'}>` : '');
   st.querySelector('.art').innerHTML = clean(v.svg || '');
@@ -453,19 +467,30 @@ async function api(path, body) {
   const r = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + session?.access_token }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Falha na criação.'); return j;
 }
-async function picGenerate(ajuste) {
-  if (!pic.cmd.trim() && !ajuste) { toast('Escreva o comando.'); return; }
-  const f = facaOf(pic.facaId), x = fechOf(pic.fechId);
-  picBusy = true; render();
+async function picSend(texto) {
+  texto = String(texto || '').trim();
+  if (!texto) { toast('Escreva o que você quer.'); return; }
+  const primeira = !pic.vers.length, f = facaOf(pic.facaId), x = fechOf(pic.fechId), base = curV();
+  if (primeira) { pic.cmd = texto; if (!pic.nome) pic.nome = texto.split(/[.\n]/)[0].slice(0, 60); }
+  pic.draft = ''; picBusy = true; render();
   try {
     await picSave();
     const refs = []; for (const r of pic.refs) { const { data } = await sb.storage.from(BUCKET).download(r); refs.push({ type: 'image/jpeg', b64: await reduzir(data) }); }
-    const out = await api('/api/picasso', { formato: { nome: f.nome, w: f.w, h: f.h, u: f.u }, faca: await svgTxt(f), sangria: f.u === 'mm' ? x.sangria : 0, fundo: !!pic.fundo, skill: skillOf(pic.skillId).txt, comando: pic.cmd, ajuste: ajuste || '', anterior: ajuste ? (pic.vers.at(-1)?.svg || '') : '', referencias: refs });
+    const historico = pic.vers.map(v => ({ pedido: String(v.pedido || '').replace(/^(Comando|Ajuste): /, ''), resposta: v.notas || '' }));
+    const out = await api('/api/studio', { formato: { nome: f.nome, w: f.w, h: f.h, u: f.u }, faca: await svgTxt(f), sangria: f.u === 'mm' ? x.sangria : 0, fundo: !!pic.fundo, skill: skillOf(pic.skillId).txt, comando: pic.cmd, historico, ajuste: primeira ? '' : texto, anterior: primeira ? '' : (base?.svg || ''), referencias: refs });
     const svg = clean(out.svg || ''); if (!svg) throw new Error('A arte gerada não pôde ser lida. Tente de novo.');
-    const { data, error } = await sb.from('criacao_versoes').insert({ criacao_id: pic.id, svg, notas: out.notas || '', pedido: ajuste ? 'Ajuste: ' + ajuste : 'Comando: ' + pic.cmd }).select().single(); if (error) throw error;
-    pic.vers.push(data);
-  } catch (e) { toast(e.message || 'Não foi possível criar a arte.'); }
+    const { data, error } = await sb.from('criacao_versoes').insert({ criacao_id: pic.id, svg, notas: out.notas || '', pedido: (primeira ? 'Comando: ' : 'Ajuste: ') + texto }).select().single(); if (error) throw error;
+    pic.vers.push(data); pic.sel = null;
+  } catch (e) { pic.draft = texto; toast(e.message || 'Não foi possível criar a arte.'); }
   picBusy = false; render();
+}
+function studioDoPost(n) {
+  const p = posts.get(+n); if (!p) return;
+  const fid = /Story|Reels/i.test(p.f) ? 'f-story' : p.c.startsWith('LinkedIn') ? (/Carrossel|Documento/i.test(p.f) ? 'f-feed' : 'f-li') : 'f-feed';
+  pic = { ...novoPic(), nome: `${fmt(p.d)} · ${p.t}`.slice(0, 80), facaId: fid, postN: p.n, fundo: p.foto || '' };
+  const brief = [`Arte para o post de ${fmt(p.d)} no ${p.c} (${p.f}), série "${p.s}", público ${p.p}.`, `Título: ${p.t}`, p.a && `Texto da arte: ${p.a}`, p.cr && `Criativo: ${p.cr}`].filter(Boolean).join('\n');
+  closeD(); location.hash = '#studio';
+  setTimeout(() => picSend(brief), 50);
 }
 async function reduzir(blob) { const bm = await createImageBitmap(blob); const k = Math.min(1, 1200 / Math.max(bm.width, bm.height)); const cv = document.createElement('canvas'); cv.width = Math.round(bm.width * k); cv.height = Math.round(bm.height * k); const c = cv.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height); c.drawImage(bm, 0, 0, cv.width, cv.height); return cv.toDataURL('image/jpeg', 0.85).split(',')[1]; }
 const toB64 = async b => { const u = new Uint8Array(await b.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); };
@@ -473,7 +498,7 @@ async function fontData() { if (fontB64) return fontB64; return fontB64 = await 
 async function dataURL(path) { const { data } = await sb.storage.from(BUCKET).download(path); return `data:${data.type};base64,${await toB64(data)}`; }
 const dims = () => { const f = facaOf(pic.facaId), x = fechOf(pic.fechId), b = f.u === 'mm' ? (x.sangria || 0) : 0; return { W: +f.w + 2 * b, H: +f.h + 2 * b, b, u: f.u }; };
 async function composeSVG(facaModo) {
-  const v = pic.vers.at(-1), f = facaOf(pic.facaId), { W, H, u } = dims();
+  const v = curV(), f = facaOf(pic.facaId), { W, H, u } = dims();
   const font = `<style>@font-face{font-family:Outfit;src:url(data:font/woff2;base64,${await fontData()}) format('woff2');font-weight:100 900}</style>`;
   const inner = v.svg.replace(/^[\s\S]*?<svg[^>]*>/i, '').replace(/<\/svg>\s*$/i, '');
   const bg = pic.fundo ? `<g id="fundo"><image href="${await dataURL(pic.fundo)}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice"/></g>` : '';
@@ -487,7 +512,7 @@ async function rasterize(svgStr, pxW) {
   finally { URL.revokeObjectURL(u); }
 }
 const pxFor = () => { const { W, u } = dims(); return u === 'px' ? W : Math.min(7000, Math.round(W / 25.4 * 300)); };
-const fname = ext => `Picasso-${slug(pic.nome || 'arte')}-v${pic.vers.length}.${ext}`;
+const fname = ext => `Studio-${slug(pic.nome || 'arte')}-v${curI() + 1}.${ext}`;
 async function exportFile() {
   const x = fechOf(pic.fechId), { W, H, b, u } = dims(); toast('Fechando o arquivo…');
   try {
@@ -500,18 +525,18 @@ async function exportFile() {
     if (x.marcas) { const bb = mm ? b : 0; doc.setLineWidth(0.25);
       for (const xx of [m + bb, m + Wm - bb]) { doc.line(xx, 0, xx, m - 2); doc.line(xx, m + Hm + 2, xx, Hm + 2 * m); }
       for (const yy of [m + bb, m + Hm - bb]) { doc.line(0, yy, m - 2, yy); doc.line(m + Wm + 2, yy, Wm + 2 * m, yy); } }
-    doc.setFontSize(7); doc.text(`${pic.nome || 'Arte'} · v${pic.vers.length} · ${x.nome} · Arcus Embalagens`, m, Hm + 2 * m - 3);
+    doc.setFontSize(7); doc.text(`${pic.nome || 'Arte'} · v${curI() + 1} · ${x.nome} · Arcus Embalagens`, m, Hm + 2 * m - 3);
     baixar(doc.output('blob'), fname('pdf'));
   } catch (e) { toast(e?.message || 'Não foi possível fechar o arquivo.'); }
 }
 async function abrirCriacao(id) {
   const c = picList.find(x => String(x.id) === String(id)); if (!c) return;
   const { data } = await sb.from('criacao_versoes').select('*').eq('criacao_id', c.id).order('criado_em');
-  pic = { id: c.id, nome: c.nome, refs: c.referencias || [], fundo: c.fundo, facaId: c.faca, fechId: c.fechamento, skillId: c.skill, cmd: c.comando, vers: data || [] };
+  pic = { ...novoPic(), id: c.id, nome: c.nome, refs: c.referencias || [], fundo: c.fundo, facaId: c.faca, fechId: c.fechamento, skillId: c.skill, cmd: c.comando, vers: data || [] };
   await signAll(pic.refs); render();
 }
 document.addEventListener('change', async e => {
-  const t = e.target; if (view !== 'picasso') return;
+  const t = e.target; if (view !== 'studio') return;
   if (t.id === 'pRef') { for (const f of [...t.files].slice(0, 6 - pic.refs.length)) { try { pic.refs.push(await upload(f, 'referencias')); } catch (err) { toast(err?.message || 'Falha ao enviar ' + f.name); } } render(); return; }
   if (t.id === 'pFaca') { pic.facaId = t.value; render(); return; }
   if (t.id === 'pFech') { pic.fechId = t.value; render(); return; }
@@ -519,24 +544,27 @@ document.addEventListener('change', async e => {
   if (t.id === 'pFundo') { pic.fundo = t.value; render(); return; }
   if (t.id === 'pShowFaca') { const fk = $('#stage .faca'); if (fk) fk.hidden = !t.checked; return; }
   if (t.id === 'pOpen' && t.value) { abrirCriacao(t.value); return; }
-  if (t.id === 'pPost' && t.value) { const n = +t.value, p = posts.get(n); t.value = ''; if (!p) return;
-    try { toast('Enviando para o post…'); const cv = await rasterize(await composeSVG('oculta'), pxFor()); const arquivo = await upload(await blobOf(cv), `posts/${n}`, 'png');
-      const { data, error } = await sb.from('post_versoes').insert({ post_n: n, arquivos: [arquivo], origem: 'Picasso' }).select().single(); if (error) throw error;
-      versoes.set(n, [...(versoes.get(n) || []), data]);
-      await save(n, { st: p.st === 'A produzir' || p.st === 'Ajuste pedido' ? 'Em produção' : p.st }, `Arte enviada para o post ${n}`, `Arte do Picasso enviada (${pic.nome || 'sem nome'})`); } catch (err) { toast('Não foi possível enviar a arte.'); } }
+  if (t.id === 'pPost' && t.value) { const n = +t.value; t.value = ''; enviarParaPost(n); }
 });
-document.addEventListener('input', e => { const t = e.target; if (t.id === 'pCmd') pic.cmd = t.value; if (t.id === 'pNome') pic.nome = t.value; });
+async function enviarParaPost(n) {
+  const p = posts.get(n); if (!p) return;
+    try { toast('Enviando para o post…'); const cv = await rasterize(await composeSVG('oculta'), pxFor()); const arquivo = await upload(await blobOf(cv), `posts/${n}`, 'png');
+      const { data, error } = await sb.from('post_versoes').insert({ post_n: n, arquivos: [arquivo], origem: 'Studio' }).select().single(); if (error) throw error;
+      versoes.set(n, [...(versoes.get(n) || []), data]);
+      await save(n, { st: p.st === 'A produzir' || p.st === 'Ajuste pedido' ? 'Em produção' : p.st }, `Arte enviada para o post ${n}`, `Arte do Studio enviada (${pic.nome || 'sem nome'})`); } catch (err) { toast('Não foi possível enviar a arte.'); }
+}
+document.addEventListener('input', e => { const t = e.target; if (t.id === 'pMsg') pic.draft = t.value; if (t.id === 'pNome') pic.nome = t.value; });
+document.addEventListener('keydown', e => { if (e.target.id === 'pMsg' && e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(hover:hover)').matches) { e.preventDefault(); if (!picBusy) picSend(e.target.value); } });
 document.addEventListener('click', async e => {
-  const b = e.target.closest('button'); if (!b || view !== 'picasso') return;
+  const b = e.target.closest('button'); if (!b || view !== 'studio') return;
   if (b.id === 'pBib') { picTab = 'bib'; render(); return; }
   if (b.id === 'pBack') { picTab = 'criar'; render(); return; }
   if (b.id === 'pNew') { pic = novoPic(); render(); return; }
   if (b.dataset.rmref) { pic.refs = pic.refs.filter(r => r !== b.dataset.rmref); render(); return; }
-  if (b.id === 'pImprove') { if (!pic.cmd.trim()) { toast('Escreva o comando primeiro.'); return; } b.disabled = true; b.textContent = 'Melhorando…'; try { pic.cmd = (await api('/api/melhorar', { texto: pic.cmd, tipo: 'comando' })).texto; toast('Comando melhorado. Revise antes de criar.'); } catch (err) { toast(err.message); } render(); return; }
   if (b.id === 'skImp') { const t = $('#skT'); if (!t.value.trim()) return; b.disabled = true; b.textContent = 'Melhorando…'; try { t.value = (await api('/api/melhorar', { texto: t.value, tipo: 'skill' })).texto; } catch (err) { toast(err.message); } b.disabled = false; b.textContent = 'Melhorar com o Claude'; return; }
-  if (b.id === 'pGo') { picGenerate(); return; }
-  if (b.id === 'pAdjGo') { const a = $('#pAdj').value.trim(); if (a) picGenerate(a); return; }
-  if (b.dataset.pv) { const v = pic.vers.splice(+b.dataset.pv, 1)[0]; pic.vers.push(v); render(); return; }
+  if (b.id === 'pSend') { picSend($('#pMsg').value); return; }
+  if (b.dataset.pv) { pic.sel = +b.dataset.pv; render(); toast(`Mostrando a versão ${pic.sel + 1}. O próximo pedido parte dela.`); return; }
+  if (b.id === 'pToPost') { enviarParaPost(pic.postN); return; }
   if (b.id === 'pExp') { exportFile(); return; }
   if (b.id === 'pPrev') { try { const cv = await rasterize(await composeSVG($('#pShowFaca')?.checked ? 'visivel' : 'oculta'), Math.min(2000, pxFor())); baixar(await blobOf(cv), fname('png')); } catch (err) { toast('Não foi possível baixar.'); } return; }
   if (b.dataset.del) { const [tb, id] = b.dataset.del.split(':'); if (await confirmDlg('Excluir este item da biblioteca?')) { const { error } = await sb.from(tb).delete().eq('id', id); if (error) toast('Não foi possível excluir.'); else { await loadBib(); render(); toast('Excluído'); } } return; }
@@ -571,14 +599,16 @@ async function loadEquipe() {
 function realtime() {
   sb.channel('arcus').on('postgres_changes', { event: '*', schema: 'public', table: 'posts' }, ({ eventType, new: r, old }) => {
     if (eventType === 'DELETE') posts.delete(old.n); else posts.set(r.n, fromRow(r));
-    counts(); if (!document.activeElement?.closest?.('#pform,#ctxt,.up,.pform')) render();
+    counts(); if (!document.activeElement?.closest?.('#pform,#ctxt,.up,.chat,.cfg')) render();
   }).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'post_versoes' }, ({ new: v }) => {
     const l = versoes.get(v.post_n) || []; if (!l.some(x => x.id === v.id)) versoes.set(v.post_n, [...l, v]);
   }).on('postgres_changes', { event: '*', schema: 'public', table: 'acervo' }, () => loadBib()).subscribe();
 }
 
+let iniciado = false;
 async function start(session) {
   if (!session) { $('#login').hidden = false; return; }
+  if (iniciado) return; iniciado = true;
   $('#login').hidden = true; me = session.user.id;
   const { data: pf } = await sb.from('perfis').select('*').eq('id', me).single();
   perfil = pf;

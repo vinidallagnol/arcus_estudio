@@ -53,7 +53,7 @@ header.top h1 b{font-weight:900}
   <a href="#pendencias" data-v="pendencias">Pendências <b id="cPen"></b></a>
   <a href="#newsletter" data-v="newsletter">Newsletter</a>
   <a href="#acervo" data-v="acervo">Acervo</a>
-  <a href="#picasso" data-v="picasso">Picasso</a>
+  <a href="#studio" data-v="studio">Studio</a>
   <a href="#equipe" data-v="equipe" id="navEquipe" hidden>Equipe</a>
   <div class="me" id="me">Conectando…</div>
 </nav>
@@ -136,10 +136,26 @@ textarea{min-height:90px;resize:vertical}
 <section id="v-varejo" class="view" hidden></section>
 <section id="v-acervo" class="view" hidden></section>
 <style>
-.pic{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:22px;align-items:start}
-@media(max-width:900px){.pic{grid-template-columns:1fr}}
-.pform{display:flex;flex-direction:column;gap:16px;background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:16px}
-.pform label{display:flex;flex-direction:column;gap:6px;font-size:14px}
+.stu{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:22px;align-items:start}
+@media(max-width:900px){.stu{grid-template-columns:1fr}}
+.cfg{background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:10px 14px;margin-bottom:16px;font-size:14px}
+.cfg summary{cursor:pointer;list-style:none}
+.cfgg{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:12px}
+.cfgg label{display:flex;flex-direction:column;gap:6px}
+.chat{display:flex;flex-direction:column;background:var(--pn);border:1px solid var(--ln);border-radius:12px;height:min(72vh,760px);min-height:420px}
+.msgs{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:88%;padding:10px 12px;border-radius:12px;font-size:14px;line-height:1.45;background:#fff;border:1px solid var(--ln);align-self:flex-start}
+.msg small{display:block;font-size:11px;color:var(--mu);margin-bottom:3px}
+.msg.eu{align-self:flex-end;background:#040606;color:#fff;border-color:#040606}
+.msg.eu small{color:#a6a8a8}
+.msg.wait{color:var(--mu);animation:pul 1.4s ease-in-out infinite}
+@keyframes pul{50%{opacity:.5}}
+.vlink{display:block;width:fit-content;margin-top:8px;min-height:0;padding:3px 10px;border:1px solid var(--ln);border-radius:999px;font-size:12px;background:var(--pn)}
+.vlink.on{background:var(--or);border-color:var(--or);color:#fff}
+.chat .refs{padding:0 12px 8px}
+.compose{display:flex;gap:8px;align-items:flex-end;border-top:1px solid var(--ln);padding:10px}
+.compose textarea{flex:1;resize:none;min-height:44px;max-height:160px}
+.clip{display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--ln);border-radius:10px;cursor:pointer;font-size:18px;background:#fff}
 .refs{display:flex;flex-wrap:wrap;gap:8px}
 .refs span{position:relative;width:72px;height:72px}
 .refs img{width:72px;height:72px;object-fit:cover;border-radius:8px}
@@ -154,7 +170,7 @@ textarea{min-height:90px;resize:vertical}
 .vstrip button{border:1px solid var(--ln);border-radius:8px;padding:4px 12px;background:var(--pn)}
 .vstrip button.on{background:var(--or);color:#fff;border-color:var(--or)}
 </style>
-<section id="v-picasso" class="view" hidden></section>
+<section id="v-studio" class="view" hidden></section>
 <section id="v-equipe" class="view" hidden></section>
 </main>
 </div>
