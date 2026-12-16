@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arcus Studio</title><link rel="icon" href="/logo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@200..900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F2F2F0,#141515);--pn:light-dark(#fff,#1E1F1F);--ink:light-dark(#040606,#F2F2F0);--mu:light-dark(#5b5d5d,#a6a8a8);--ln:light-dark(#dcdcd9,#2e3030);--or:#F47418;--li:light-dark(#040606,#F2F2F0);--nl:#8a8c8c;--ok:#2f9e5b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:40px}
+:focus-visible{outline:2px solid var(--or);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100%}
+nav.side{background:#040606;color:#F2F2F0;padding:24px 16px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
+nav.side .brand{display:flex;align-items:center;gap:10px;margin:0 8px 28px}
+nav.side .brand img{width:96px}
+nav.side .brand span{font-weight:300;font-size:15px;opacity:.75;border-left:1px solid #444;padding-left:10px}
+nav.side a{display:flex;justify-content:space-between;align-items:center;color:#cfcfcc;text-decoration:none;padding:10px 12px;border-radius:8px;font-size:15px;min-height:44px}
+nav.side a.on{background:#F47418;color:#fff;font-weight:600}
+nav.side a b{font-weight:500;font-size:12px;background:#2a2b2b;color:#fff;border-radius:10px;padding:1px 8px}
+nav.side a b:empty{display:none}
+nav.side a.on b{background:#fff;color:#F47418}
+nav.side .me{margin-top:auto;font-size:14px;color:#cfcfcc;padding:10px 8px;border-top:1px solid #2a2b2b}
+nav.side .me small{display:block;color:#8d8f8f}
+main{padding:22px clamp(16px,3vw,36px) 48px}
+header.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:18px}
+header.top h1{font-size:clamp(28px,3.4vw,44px);line-height:1.05;margin:0;font-weight:200;letter-spacing:-.5px}
+header.top h1 b{font-weight:900}
+.status{font-size:14px;color:var(--mu)}
+@media(max-width:860px){.app{grid-template-columns:1fr}nav.side{position:static;height:auto;flex-direction:row;overflow-x:auto;padding:10px}nav.side .brand,nav.side .me{display:none}nav.side a{flex:none}}
+</style>
+<style>
+.login{position:fixed;inset:0;z-index:40;background:#040606;color:#F2F2F0;display:grid;place-items:center;padding:24px}
+.login form{width:min(420px,100%);display:flex;flex-direction:column;gap:14px}
+.login img{width:180px;margin-bottom:12px}
+.login h1{font-size:40px;line-height:1.05;margin:0;font-weight:200}.login h1 b{font-weight:900}
+.login p{color:#a6a8a8;margin:0}
+.login input{background:#1E1F1F;border-color:#2e3030;color:#F2F2F0}
+</style>
+<div class="login" id="login" hidden><form id="loginForm"><img src="/logo-branco.svg" alt="Arcus Embalagens"><h1>Arcus <b>Studio</b></h1><p id="loginMsg">Entre com o seu e-mail da Arcus. Enviamos um link de acesso.</p><input type="email" id="loginEmail" required placeholder="voce@arcus.ind.br" autocomplete="email"><button class="btn pri" type="submit">Enviar link de acesso</button></form></div>
+<div class="app">
+<nav class="side" id="nav">
+  <div class="brand"><img src="/logo-branco.svg" alt="Arcus Embalagens"><span>Studio</span></div>
+  <a href="#calendario" data-v="calendario">Calendário</a>
+  <a href="#producao" data-v="producao">Produção <b id="cProd"></b></a>
+  <a href="#aprovacao" data-v="aprovacao">Aprovação <b id="cApr"></b></a>
+  <a href="#pendencias" data-v="pendencias">Pendências <b id="cPen"></b></a>
+  <a href="#newsletter" data-v="newsletter">Newsletter</a>
+  <a href="#acervo" data-v="acervo">Acervo</a>
+  <a href="#picasso" data-v="picasso">Picasso</a>
+  <a href="#equipe" data-v="equipe" id="navEquipe" hidden>Equipe</a>
+  <div class="me" id="me">Conectando…</div>
+</nav>
+<main>
+<header class="top">
+  <h1 id="ttl"><b>Calendário</b> editorial</h1>
+  <span class="status" id="sync">Carregando o calendário…</span>
+</header>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.chip{border:1px solid var(--ln);background:var(--pn);border-radius:999px;padding:6px 14px;font-size:14px;min-height:40px}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--ln);border:1px solid var(--ln);border-radius:12px;overflow:hidden;margin-bottom:18px}
+.kpis div{background:var(--pn);padding:14px 16px}
+.kpis strong{display:block;font-size:34px;font-weight:900;line-height:1}
+.kpis span{font-size:14px;color:var(--mu)}
+.kpis .hot strong{color:var(--or)}
+@media(max-width:600px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;background:var(--ln);border:1px solid var(--ln);border-radius:12px;overflow:hidden}
+.cal .h{background:var(--bg);font-size:13px;color:var(--mu);padding:8px;text-align:center}
+.cal .d{background:var(--pn);min-height:118px;padding:6px;display:flex;flex-direction:column;gap:4px}
+.cal .d.out{background:var(--bg);opacity:.45}
+.cal .d.hol{background:repeating-linear-gradient(135deg,var(--pn) 0 8px,var(--bg) 8px 16px)}
+.cal .d.over{outline:2px dashed var(--or);outline-offset:-3px}
+.cal .n{font-size:13px;color:var(--mu);display:flex;justify-content:space-between;gap:4px;align-items:center}
+.cal .n em{font-style:normal;color:var(--or);font-weight:600;font-size:12px;text-align:right}
+.cal .add{min-height:24px;width:24px;border-radius:6px;color:var(--mu);font-size:18px;line-height:1;opacity:0}
+.cal .d:hover .add,.cal .add:focus-visible{opacity:1}
+.post{display:block;width:100%;text-align:left;font-size:12.5px;line-height:1.25;padding:5px 6px;border-radius:6px;background:var(--bg);border-left:4px solid var(--or);min-height:0;cursor:grab}
+.post.LinkedIn{border-left-color:var(--li)}.post.Blog{border-left-color:var(--nl)}
+.post i{font-style:normal;display:block;font-size:11px;color:var(--mu)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:middle}
+@media(max-width:700px){.cal .h{display:none}.cal{grid-template-columns:1fr}.cal .d{min-height:0}.cal .d.out,.cal .d.empty{display:none}}
+.vm{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;background:var(--pn);border:1px solid var(--ln);border-left:4px solid var(--or);border-radius:12px;padding:12px 16px;margin-bottom:14px;font-size:14.5px}
+.vm strong{width:100%;font-size:15px}
+.vm div{display:flex;flex-wrap:wrap;gap:4px 8px}
+.vm span{color:var(--mu)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mu);margin-top:10px}
+.board{display:grid;grid-template-columns:repeat(7,minmax(210px,1fr));gap:12px;overflow-x:auto;padding-bottom:8px}
+.col{background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.col h3{margin:2px 4px 4px;font-size:15px;font-weight:600;display:flex;justify-content:space-between}
+.col h3 span{color:var(--mu);font-weight:400}
+.card{background:var(--bg);border-radius:10px;padding:10px;text-align:left;width:100%;display:flex;flex-direction:column;gap:4px;border-left:4px solid var(--or)}
+.card.LinkedIn{border-left-color:var(--li)}.card.Blog{border-left-color:var(--nl)}
+.card small{color:var(--mu);font-size:12.5px}
+.card strong{font-weight:500;font-size:14px;line-height:1.3}
+.tag{display:inline-block;font-size:12px;border-radius:6px;padding:1px 7px;background:var(--ln)}
+.tag.warn{background:#F47418;color:#fff}
+.tag.ok{background:var(--ok);color:#fff}
+.list{display:flex;flex-direction:column;border:1px solid var(--ln);border-radius:12px;overflow:hidden;background:var(--pn)}
+.row{display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:14px;padding:14px 16px;border-top:1px solid var(--ln);align-items:center;text-align:left;width:100%}
+.row:first-child{border-top:0}
+.row .t{font-weight:500}.row .s{font-size:13.5px;color:var(--mu)}
+.empty{padding:28px;text-align:center;color:var(--mu)}
+@media(max-width:600px){.row{grid-template-columns:1fr}}
+.btn{border-radius:8px;padding:8px 14px;font-size:15px;font-weight:500;border:1px solid var(--ln);background:var(--pn);min-height:44px}
+.btn.pri{background:var(--or);border-color:var(--or);color:#fff}
+.btn.dk{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.del{color:#c0392b}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+input,select,textarea{background:var(--pn);border:1px solid var(--ln);border-radius:8px;padding:8px 10px;min-height:44px;font-size:16px;width:100%}
+textarea{min-height:90px;resize:vertical}
+.assets{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.asset{background:var(--pn);border:1px solid var(--ln);border-radius:12px;overflow:hidden;font-size:14px;text-align:left;padding:0;display:block}
+.asset .im{aspect-ratio:4/5;background:#e7e7e4;display:grid;place-items:center;overflow:hidden}
+.asset .im img{width:100%;height:100%;object-fit:cover}
+.asset .im.miss{background:repeating-linear-gradient(135deg,var(--bg) 0 10px,var(--pn) 10px 20px);color:var(--mu);padding:12px;text-align:center;font-size:13px}
+.asset p{margin:0;padding:8px 10px}
+.asset p small{display:block;color:var(--mu)}
+.up{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:end;background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:12px;margin-bottom:16px}
+.up label{font-size:13px;color:var(--mu)}
+@media(max-width:700px){.up{grid-template-columns:1fr}}
+</style>
+<section id="v-calendario" class="view"></section>
+<section id="v-producao" class="view" hidden></section>
+<section id="v-aprovacao" class="view" hidden></section>
+<section id="v-pendencias" class="view" hidden></section>
+<section id="v-newsletter" class="view" hidden></section>
+<section id="v-varejo" class="view" hidden></section>
+<section id="v-acervo" class="view" hidden></section>
+<style>
+.pic{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:900px){.pic{grid-template-columns:1fr}}
+.pform{display:flex;flex-direction:column;gap:16px;background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:16px}
+.pform label{display:flex;flex-direction:column;gap:6px;font-size:14px}
+.refs{display:flex;flex-wrap:wrap;gap:8px}
+.refs span{position:relative;width:72px;height:72px}
+.refs img{width:72px;height:72px;object-fit:cover;border-radius:8px}
+.refs span button{position:absolute;top:-6px;right:-6px;min-height:24px;width:24px;border-radius:50%;background:#040606;color:#fff;font-size:12px}
+.addref{width:72px;height:72px;border:2px dashed var(--ln);border-radius:8px;display:grid!important;place-items:center;font-size:26px;color:var(--mu);cursor:pointer}
+.stage{position:relative;margin:0 auto;background:#fff;border-radius:6px;box-shadow:0 10px 30px rgba(4,6,6,.15);overflow:hidden}
+.stage .lay{position:absolute;inset:0;width:100%;height:100%}
+.stage .art svg{width:100%;height:100%;display:block}
+.stage .faca{pointer-events:none}
+.busy{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--mu);background:rgba(242,242,240,.9);padding:20px}
+.vstrip{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.vstrip button{border:1px solid var(--ln);border-radius:8px;padding:4px 12px;background:var(--pn)}
+.vstrip button.on{background:var(--or);color:#fff;border-color:var(--or)}
+</style>
+<section id="v-picasso" class="view" hidden></section>
+<section id="v-equipe" class="view" hidden></section>
+</main>
+</div>
+
+<style>
+.scrim{position:fixed;inset:0;background:rgba(4,6,6,.45);display:none;z-index:9}
+.scrim.on{display:block}
+.drawer{position:fixed;top:0;right:0;height:100%;width:min(960px,100%);background:var(--bg);z-index:10;transform:translateX(102%);transition:transform .25s;display:flex;flex-direction:column}
+.drawer.on{transform:none}
+.dh{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;padding:18px 22px;border-bottom:1px solid var(--ln);background:var(--pn)}
+.dh h2{margin:0;font-size:clamp(22px,2.6vw,30px);line-height:1.1;font-weight:700}
+.dh p{margin:4px 0 0;color:var(--mu);font-size:14px}
+.db{overflow:auto;padding:20px 22px;display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:22px}
+@media(max-width:760px){.db{grid-template-columns:1fr}}
+.strip{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
+.strip img,.strip canvas{flex:none;width:100%;scroll-snap-align:start;border-radius:6px;box-shadow:0 10px 30px rgba(4,6,6,.15);background:#F2F2F0}
+.strip.multi img,.strip.multi canvas{width:86%}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--ln);margin-bottom:12px;overflow-x:auto}
+.tabs button{padding:8px 12px;font-size:15px;color:var(--mu);border-bottom:2px solid transparent;flex:none}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--or);font-weight:600}
+.pane{white-space:pre-wrap;font-size:15.5px;line-height:1.55;background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:14px}
+.form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.form label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mu)}
+.form .w{grid-column:1/-1}
+@media(max-width:600px){.form{grid-template-columns:1fr}}
+.cmts{display:flex;flex-direction:column;gap:10px}
+.cmt{background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:10px 12px;font-size:15px;white-space:pre-wrap}
+.cmt small{display:block;color:var(--mu);font-size:12.5px}
+.vers{display:flex;flex-direction:column;gap:8px}
+.ver{display:flex;gap:10px;align-items:center;background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:8px}
+.ver img{width:56px;aspect-ratio:4/5;object-fit:cover;border-radius:4px}
+.check{display:flex;gap:8px;align-items:center;font-size:15px;margin-top:10px}
+.check input{width:22px;min-height:22px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#040606;color:#fff;padding:10px 18px;border-radius:10px;z-index:30;font-size:15px;display:none;max-width:90vw}
+.modal{position:fixed;inset:0;z-index:25;background:rgba(4,6,6,.5);display:none;place-items:center;padding:16px}
+.modal.on{display:grid}
+.modal div{background:var(--pn);border-radius:14px;padding:20px;max-width:420px}
+.modal p{margin:0 0 16px}
+.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;max-height:300px;overflow:auto}
+.pick button{padding:0;border-radius:8px;overflow:hidden;border:2px solid transparent}
+.pick button.on{border-color:var(--or)}
+.pick img{width:100%;aspect-ratio:4/5;object-fit:cover;display:block}
+</style>
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Detalhe do post"></aside>
+<div class="toast" id="toast" role="status"></div>
+<div class="modal" id="modal"><div><p id="mtxt"></p><div class="acts" style="justify-content:flex-end"><button class="btn" id="mno">Cancelar</button><button class="btn pri" id="myes">Confirmar</button></div></div></div>
+<input type="file" id="fileArt" accept="image/png,image/jpeg,image/webp,video/mp4" multiple hidden>
+
+<script type="module" src="/src/main.js"></script>
+</body></html>
